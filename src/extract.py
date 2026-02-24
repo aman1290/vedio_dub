@@ -1,46 +1,30 @@
+import os
 import subprocess
+import sys
 from pathlib import Path
-from src import config
+import time
 
 
-def extract_clip():
-    config.TEMP_DIR.mkdir(parents=True, exist_ok=True)
 
-    input_path = config.INPUT_VIDEO
+class AudioExtractor:
+    """Extract and process audio from video"""
 
-    if config.DRIVE_URL:
-        import gdown
-        print("Downloading from Google Drive...")
-        gdown.download(config.DRIVE_URL, str(input_path), quiet=False)
+    def __init__(self, output_dir='content/temp'):
+        self.output_dir = output_dir
+        Path(output_dir).mkdir(parents=True, exist_ok=True)
 
-    if not input_path.exists():
-        raise FileNotFoundError(f"{input_path} not found.")
+    def extract_clip(self, input_video, start_time=5, duration=15):
+        """Extract video clip"""
+        print(f"  📹 Extracting {duration}s clip starting at {start_time}s...")
+        clip_path = f"{self.output_dir}/clip.mp4"
+        cmd = f"ffmpeg -ss {start_time} -i {input_video} -t {duration} -c:v libx264 -preset fast -c:a aac -ar 16000 -ac 1 {clip_path} -y -loglevel error"
+        subprocess.run(cmd, shell=True, check=True)
+        return clip_path
 
-    print("Extracting clip...")
-
-    subprocess.run([
-        "ffmpeg",
-        "-ss", config.START_TIME,
-        "-i", str(input_path),
-        "-t", str(config.DURATION),
-        "-c:v", "libx264",
-        "-preset", "fast",
-        "-c:a", "aac",
-        "-ar", "16000",
-        "-ac", "1",
-        str(config.CLIP_VIDEO)
-    ], check=True)
-
-    print("Extracting audio...")
-
-    subprocess.run([
-        "ffmpeg",
-        "-i", str(config.CLIP_VIDEO),
-        "-vn",
-        "-acodec", "pcm_s16le",
-        "-ar", "16000",
-        "-ac", "1",
-        str(config.CLIP_AUDIO)
-    ], check=True)
-
-    return config.CLIP_VIDEO, config.CLIP_AUDIO
+    def extract_audio(self, video_path):
+        """Extract audio from video"""
+        print("  🔊 Extracting audio...")
+        audio_path = f"{self.output_dir}/original_audio.wav"
+        cmd = f"ffmpeg -i {video_path} -vn -acodec pcm_s16le -ar 16000 -ac 1 {audio_path} -y -loglevel error"
+        subprocess.run(cmd, shell=True, check=True)
+        return audio_path
